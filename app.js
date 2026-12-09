@@ -12,7 +12,7 @@ const RCAT=['Boxeo','K1','Muay Thai','Fuerza funcional','Movilidad','Online'];co
 const SERV=RCAT;
 const dmeta=(items,k)=>{const dm=window._r&&window._r.dm||{};if(dm[k])return dm[k];const e=(items||[]).find(x=>(x.d||1)===k&&(x.dn||x.sm))||{};return{t:e.dn||'',sm:!!e.sm}};
 function dmSet(k,key,v){const r=window._r;r.dm=r.dm||{};const m=r.dm[k]||{t:'',sm:false};if(key==='t')m.t=v;else m.sm=!!v;r.dm[k]=m;r.items.forEach(e=>{if((e.d||1)===k){if(key==='t')e.dn=v;else e.sm=!!v}});if(key==='sm')rerender()}
-const DEFREST="30''/1'30'";
+const DEFREST="30’’ – 1’30’’";
 function newItem(o){const k=window._rd||1;const m=dmeta(window._r.items,k);return Object.assign({d:k,s:3,r:'10',rest:DEFREST,load:'',note:''},m.t?{dn:m.t}:{},m.sm?{sm:true}:{},o)}
 const EXS={Boxeo:['Sombra 3x3 min','Jab-cruzado en saco','Trabajo de manoplas','Defensa y esquivas','Combinaciones al saco'],'Muay Thai':['Patada baja','Rodillazos en saco','Clinch','Patada frontal (teep)','Manoplas thai'],K1:['Combinaciones K1','Patadas altas','Guardia y desplazamientos','Saco 5x3 min'],Funcional:['Burpees','Kettlebell swing','Plancha','Zancadas','Remo con banda','Saltos al cajón'],Fuerza:['Sentadilla','Peso muerto rumano','Hip thrust','Press de banca','Dominadas asistidas','Press militar','Puente de glúteo'],Movilidad:['Movilidad de cadera','Movilidad de hombros','Gato-camello']};
 const SEED=[['Boxeo iniciación','Boxeo',['Sombra 3x3 min','Jab-cruzado en saco','Defensa y esquivas']],['Muay Thai base','Muay Thai',['Patada baja','Rodillazos en saco','Patada frontal (teep)']],['Funcional cuerpo completo','Funcional',['Burpees','Kettlebell swing','Zancadas','Plancha']],['Fuerza GAP','Fuerza / GAP',['Hip thrust','Sentadilla','Peso muerto rumano','Puente de glúteo']],['Movilidad suave','Movilidad',['Movilidad de cadera','Movilidad de hombros','Gato-camello']]];
@@ -320,7 +320,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261209-1403';
+const APPV='20261209-1407';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
