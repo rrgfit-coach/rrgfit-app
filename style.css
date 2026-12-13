@@ -50,3 +50,42 @@ nav button{font-size:10px;padding:10px 0}
 .pvp{page-break-after:always}.pvp:last-child{page-break-after:auto}.pvt{break-inside:avoid}.pvdoc table.pvw>thead{display:table-header-group}.pvdoc table.pvw>tfoot{display:table-footer-group}}
 .pvdoc td.pvhead,.pvdoc td.pvfoot{display:table-cell}.pvdoc table.pvw>tbody>tr>td{font-family:Calibri,Carlito,system-ui,sans-serif;font-size:15px;line-height:1.45}
 .chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px}.chk input{width:auto}
+
+/* Routine preview: isolate its scroll and keep exercise values readable on phones. */
+@media screen {
+ body.pvon{overflow:hidden}
+ #pv{position:fixed;min-height:0;overflow:auto;overscroll-behavior:contain}
+ .pvbar{z-index:1;flex-wrap:wrap;align-items:center;padding:calc(10px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left))}
+ .pvbar .btn{min-height:44px;display:inline-flex;align-items:center}
+ .pvbar [hidden]{display:none}
+ .pvbar button:disabled{opacity:.75}
+ .pvstatus{color:#fff;font-size:13px;flex-basis:100%}
+ .pvstatus:empty{display:none}
+ .pvdoc{overflow-wrap:anywhere}
+ .pvdoc .pvw{table-layout:fixed}
+}
+@media screen and (max-width:600px){
+ .pvbar .pvprint{display:none}
+ .pvbar .btn{padding:9px 11px;font-size:13px}
+ .pvdoc{padding:16px max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ .pvtop{align-items:center}
+ .pvtop img{width:64px;height:64px;flex:0 0 64px}
+ .pvdoc h1{font-size:20px;line-height:1.16}
+ .pvdoc h3{font-size:19px;line-height:1.3}
+ .pvdoc h4{color:#82632e}
+ .pvcl{line-height:1.7}
+ .pvex,.pvex tbody{display:block}
+ .pvex thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .pvex tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #dfd8cc;border-radius:10px;overflow:hidden;padding:7px 10px;margin-bottom:8px;background:#f6f3ec}
+ .pvdoc .pvex tr td{padding:5px 4px;border:0;text-align:left;background:none;font-family:Calibri,Carlito,system-ui,sans-serif}
+ .pvdoc .pvex td.l{grid-column:1/-1;font-weight:700;border-bottom:1px solid #dfd8cc;margin-bottom:2px}
+ .pvdoc .pvex td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:650;color:#625541}
+ .pvdoc .pvex .nt{font-size:13px;font-weight:400;margin-top:2px;white-space:pre-wrap}
+ .pvr-scroll{overflow-x:auto}
+ .pvdoc .pvr{min-width:415px}
+}
+@media print {
+ .pvt{break-inside:auto}
+ .pvt h3{break-after:avoid}
+ .pvt tr,.pvr tr{break-inside:avoid}
+}
