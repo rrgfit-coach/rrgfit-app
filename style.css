@@ -89,3 +89,11 @@ nav button{font-size:10px;padding:10px 0}
  .pvt h3{break-after:avoid}
  .pvt tr,.pvr tr{break-inside:avoid}
 }
+
+/* The exercise picker stays inside the day it will add to. */
+.routine-day{margin-bottom:1.25rem}
+.routine-day-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.65rem}
+.day-picker{border-color:var(--gold,#d9a23a)}
+.day-picker h4{margin:0 0 .75rem}
+
+.day-picker{scroll-margin:4.5rem 0 4rem}
