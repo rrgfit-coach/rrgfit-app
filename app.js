@@ -147,11 +147,33 @@ function unassign(i){window._c.routines.splice(i,1);save();render()}
 function vRutinas(){return`<h2>Rutinas</h2>${S.routines.map(r=>`<div class="card click" onclick="go('#/rutina/${r.id}')"><div class="row"><b>${esc(r.name)}</b><span><span class="tag">${esc(rcat(r.cat)||'')}</span> <button class="btn ghost sm" onclick="event.stopPropagation();dupR('${r.id}')">Duplicar</button></span></div><div class="mut">${r.items.length} ejercicios</div></div>`).join('')||'<div class="empty">Sin rutinas</div>'}<button class="btn fab" onclick="go('#/rutina/nueva')">+</button>`}
 function vRutina(id){const nw=id==='nueva';const r=nw?{id:uid(),name:'',cat:'Fuerza funcional',items:[]}:S.routines.find(x=>x.id===id);if(!r)return'<div class="empty">No existe</div>';window._r=JSON.parse(JSON.stringify(r));window._r.cat=rcat(window._r.cat);window._rn=nw;window._rd=0;window._rmax=1;window._swap=null;return rutinaForm()}
 function rutinaForm(){loadEX();const r=window._r;
-return`<button class="btn ghost sm" onclick="go('#/rutinas')">← Rutinas</button><h2>${window._rn?'Nueva rutina':'Editar rutina'}</h2>
+const back=`<button type="button" class="btn ghost sm" onclick="go('#/rutinas')">← Rutinas</button>`;
+return`${window._rn?`<div class="routine-editor-tools">${back}<button type="button" class="btn routine-preview-open" aria-haspopup="dialog" onclick="openRoutineDraftPreview(this)">Ver rutina</button></div>`:back}<h2>${window._rn?'Nueva rutina':'Editar rutina'}</h2>
 <div class="card"><label>Nombre</label><input id="r_name" value="${esc(r.name)}" oninput="window._r.name=this.value">
 <label>Tipo</label><select id="r_cat" onchange="window._r.cat=this.value">${RCAT.map(s=>`<option ${rcat(r.cat)===s?'selected':''}>${s}</option>`).join('')}</select></div>
 <h3>Ejercicios por día</h3>${(()=>{const mx=Math.max(window._rmax||1,...r.items.map(e=>e.d||1));let o='';for(let k=1;k<=mx;k++){const its=r.items.map((e,i)=>(e.d||1)===k?`<div class="card"><input value="${esc(e.n)}" oninput="window._r.items[${i}].n=this.value"><div class="g2"><div><label>Día</label><select onchange="window._r.items[${i}].d=+this.value;rerender()">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${(e.d||1)===n?'selected':''}>${n}</option>`).join('')}</select></div><div><label>Series</label><input type="number" value="${e.s}" oninput="window._r.items[${i}].s=+this.value"></div></div><div class="g2"><div><label>Reps / tiempo</label><input value="${esc(e.r)}" oninput="window._r.items[${i}].r=this.value"></div><div><label>Descanso</label><input value="${esc(e.rest||(e.sm?'':DEFREST))}" oninput="window._r.items[${i}].rest=this.value"></div></div><label>Peso / carga</label><input value="${esc(e.load||'')}" placeholder="-" oninput="window._r.items[${i}].load=this.value"><input placeholder="Nota (opcional)" value="${esc(e.note||'')}" oninput="window._r.items[${i}].note=this.value"><button class="btn ghost sm" onclick="window._swap=${i};rerender();const q=document.getElementById('sw_q');if(q)q.focus()">Cambiar</button> <button class="btn del sm" onclick="window._r.items.splice(${i},1);rerender()">Quitar</button></div>${window._swap===i?swapBox():''}`:'').join('');o+=`<section class="routine-day" aria-labelledby="routine-day-${k}"><h3 id="routine-day-${k}">Día ${k}</h3><div class="card"><label>Nombre del día (opcional, ej: Full Body)</label><input value="${esc(dmeta(r.items,k).t)}" oninput="dmSet(${k},'t',this.value)"><label class="chk"><input type="checkbox" ${dmeta(r.items,k).sm?'checked':''} onchange="dmSet(${k},'sm',this.checked)"> Solo repeticiones (tipo AMRAP: sin series, descanso ni peso)</label></div>${its||'<div class="mut">Sin ejercicios todavía</div>'}<div class="routine-day-actions"><button type="button" class="btn ghost sm" aria-expanded="${k===window._rd}" onclick="openDayPicker(${k})">${k===window._rd?'Cerrar buscador':'+ Añadir ejercicio'}</button>${mx>1?` <button type="button" class="btn del sm" onclick="delDay(${k})">Borrar día</button>`:''}</div>${k===window._rd?dayPicker(k):''}</section>`}return o+`<button type="button" class="btn ghost" onclick="window._rmax=${mx+1};openDayPicker(${mx+1})">+ Añadir otro día</button>`})()}
 <button class="btn" onclick="saveR()">Guardar rutina</button> ${window._rn?'':`<button class="btn ghost" onclick="dupR()">Duplicar rutina</button> <button class="btn del" onclick="delR()">Borrar</button>`}`}
+function openRoutineDraftPreview(trigger){
+ const r=window._r;if(!window._rn||!r||!trigger.isConnected||$('#routine-draft-preview'))return;
+ const groups=new Map();for(const e of r.items){const day=e.d||1;if(!groups.has(day))groups.set(day,[]);groups.get(day).push(e)}
+ const last=Math.max(window._rmax||1,...groups.keys());
+ const days=Array.from({length:last},(_,i)=>{
+  const day=i+1,items=groups.get(day)||[],meta=dmeta(r.items,day);
+  const title=String(meta.t||'').trim();
+  return `<section class="routine-preview-day" aria-labelledby="draft-preview-day-${day}"><h3 id="draft-preview-day-${day}">Día ${day}${title?` <span>· ${esc(title)}</span>`:''}</h3>${items.length?`<ol>${items.map(e=>`<li>${esc(String(e.n??'').trim()||'Ejercicio sin nombre')}</li>`).join('')}</ol>`:'<p class="mut">Sin ejercicios todavía</p>'}</section>`;
+ }).join('');
+ const d=document.createElement('dialog');d.id='routine-draft-preview';d.className='routine-preview';d.setAttribute('aria-labelledby','routine-preview-title');d.setAttribute('aria-describedby','routine-preview-hint');
+ d.innerHTML=`<div class="routine-preview-head"><h2 id="routine-preview-title">Ver rutina</h2><button type="button" class="btn ghost sm" autofocus>Cerrar</button><p id="routine-preview-hint">${esc(r.name.trim()||'Rutina sin nombre')} · Vista del borrador</p></div><div class="routine-preview-days" role="region" aria-label="Ejercicios por día" tabindex="0">${days}</div>`;
+ const x=window.scrollX,y=window.scrollY;
+ d.querySelector('button').addEventListener('click',()=>d.close());
+ d.addEventListener('close',()=>{
+  if(!d.isConnected)return;
+  d.remove();document.documentElement.classList.remove('routine-preview-active');
+  if(trigger.isConnected){trigger.focus({preventScroll:true});window.scrollTo(x,y)}
+ });
+ document.body.appendChild(d);document.documentElement.classList.add('routine-preview-active');d.showModal();
+}
+function clearRoutineDraftPreview(){const d=$('#routine-draft-preview');if(d){d.remove();document.documentElement.classList.remove('routine-preview-active')}}
 function dayPicker(k){return `<div class="card day-picker"><h4>Añadir ejercicio al día ${k}</h4><label for="pk_q">Buscar en la lista</label><input id="pk_q" type="search" placeholder="Buscar (ej: press militar)" oninput="pkSearch(this.value)" autocomplete="off"><div id="pk"></div><label for="ex_n">O escribe uno propio</label><input id="ex_n" placeholder="Nombre del ejercicio"><button type="button" class="btn sm" onclick="addEx()">Añadir al día ${k}</button></div>`}
 function openDayPicker(k){window._rd=window._rd===k?0:k;rerender();const q=$('#pk_q');if(q){q.closest('.day-picker').scrollIntoView({block:'nearest'});q.focus({preventScroll:true})}else document.querySelector(`.routine-day[aria-labelledby="routine-day-${k}"] .routine-day-actions button`)?.focus({preventScroll:true})}
 function rerender(){$('#app').innerHTML=rutinaForm()}
@@ -316,7 +338,7 @@ ${d.wa?`<p><a class="btn wa" href="https://wa.me/${d.wa}?text=${encodeURICompone
 <p><button class="btn ghost sm" onclick="dlMine()">Descargar mis datos</button> <a class="btn ghost sm" href="#/privacidad">Privacidad</a> <button class="btn ghost sm" onclick="logout()">Salir</button></p>`}
 function dlMine(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cliente:MYC,sesiones:MYS},null,1)],{type:'application/json'}));a.download='mis-datos-rrgfit.json';a.click()}
 
-function render(keep){const h=location.hash.replace(/^#\/?/,'');const [p,a]=h.split('/');
+function render(keep){clearRoutineDraftPreview();const h=location.hash.replace(/^#\/?/,'');const [p,a]=h.split('/');
 const y=window.scrollY;const trainer=ROLE==='trainer';
 $('#nav').style.display=trainer&&p!=='privacidad'?'flex':'none';
 if(!trainer)$('#sub').textContent=ME?'Tu entrenamiento':'';
@@ -327,7 +349,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261214-routine-days';
+const APPV='20261221-routine-draft-preview';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
