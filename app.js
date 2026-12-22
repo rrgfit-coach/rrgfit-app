@@ -144,7 +144,15 @@ function addN(){const t=$('#n_t').value.trim();if(!t)return;const c=window._c;c.
 function assign(){const r=S.routines.find(x=>x.id===$('#as').value);if(!r)return;window._c.routines.push(JSON.parse(JSON.stringify({name:r.name,items:r.items})));save();toast('Rutina asignada');render()}
 function unassign(i){window._c.routines.splice(i,1);save();render()}
 
-function vRutinas(){return`<h2>Rutinas</h2>${S.routines.map(r=>`<div class="card click" onclick="go('#/rutina/${r.id}')"><div class="row"><b>${esc(r.name)}</b><span><span class="tag">${esc(rcat(r.cat)||'')}</span> <button class="btn ghost sm" onclick="event.stopPropagation();dupR('${r.id}')">Duplicar</button></span></div><div class="mut">${r.items.length} ejercicios</div></div>`).join('')||'<div class="empty">Sin rutinas</div>'}<button class="btn fab" onclick="go('#/rutina/nueva')">+</button>`}
+let routineQuery='';
+const routineSearchKey=text=>String(text??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+function routineResults(){
+ const q=routineSearchKey(routineQuery);
+ const matches=q?S.routines.filter(r=>routineSearchKey(r.name).includes(q)):S.routines;
+ return matches.map(r=>`<div class="card click" onclick="go('#/rutina/${r.id}')"><div class="row"><b>${esc(r.name)}</b><span><span class="tag">${esc(rcat(r.cat)||'')}</span> <button class="btn ghost sm" onclick="event.stopPropagation();dupR('${r.id}')">Duplicar</button></span></div><div class="mut">${r.items.length} ejercicios</div></div>`).join('')||`<div class="empty">${q?'No se encontraron rutinas.':'Sin rutinas'}</div>`;
+}
+function searchRoutines(value){routineQuery=value;const results=$('#routine-results');if(results)results.innerHTML=routineResults()}
+function vRutinas(){return`<h2>Rutinas</h2><input id="routine-q" type="search" aria-label="Buscar rutina" placeholder="Buscar rutina…" autocomplete="off" value="${esc(routineQuery)}" oninput="searchRoutines(this.value)"><div id="routine-results" aria-live="polite">${routineResults()}</div><button class="btn fab" onclick="go('#/rutina/nueva')">+</button>`}
 function vRutina(id){const nw=id==='nueva';const r=nw?{id:uid(),name:'',cat:'Fuerza funcional',items:[]}:S.routines.find(x=>x.id===id);if(!r)return'<div class="empty">No existe</div>';window._r=JSON.parse(JSON.stringify(r));window._r.cat=rcat(window._r.cat);window._rn=nw;window._rd=0;window._rmax=1;window._swap=null;return rutinaForm()}
 function rutinaForm(){loadEX();const r=window._r;
 const back=`<button type="button" class="btn ghost sm" onclick="go('#/rutinas')">← Rutinas</button>`;
@@ -349,7 +357,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261221-routine-draft-preview';
+const APPV='20261222-routine-search';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
