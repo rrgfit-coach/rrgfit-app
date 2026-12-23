@@ -1,4 +1,4 @@
-const C='rrgfit-v8';
+const C='rrgfit-v9';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));
