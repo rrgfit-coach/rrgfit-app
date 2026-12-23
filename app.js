@@ -59,9 +59,12 @@ async function loadTrainer(){
  autoDone();
  if(!S.routines.length&&!S.clients.length){S.routines=SEED.map(([name,cat,items])=>({id:uid(),name,cat,items:items.map(n=>({n,s:3,r:'10',note:''}))}));save()}
 }
+const projectClientSession=({dt,service,done})=>({dt,service,done});
 async function loadClient(){
- const[a,b,dd,ww]=await Promise.all([sb.from('clients').select('*').eq('user_id',ME.id).maybeSingle(),sb.from('sessions').select('*'),sb.from('diets').select('id,title,d,body,file_name').order('d',{ascending:false}),sb.from('weight_logs').select('*').order('d',{ascending:false})]);
- if(a.error)throw a.error;MYC=a.data;MYS=(b.data||[]);MYD=(dd.data||[]);MYW=(ww.data||[]);
+ const[a,b,dd,ww]=await Promise.all([sb.from('clients').select('*').eq('user_id',ME.id).maybeSingle(),sb.rpc('my_calendar_sessions'),sb.from('diets').select('id,title,d,body,file_name').order('d',{ascending:false}),sb.from('weight_logs').select('*').order('d',{ascending:false})]);
+ if(a.error)throw a.error;
+ if(b.error)throw b.error;
+ MYC=a.data;MYS=(b.data||[]).map(projectClientSession);MYD=(dd.data||[]);MYW=(ww.data||[]);
 }
 async function boot(){
  const{data}=await sb.auth.getSession();
@@ -344,7 +347,7 @@ ${MYD.length?`<h3>Mi dieta</h3>${MYD.map(x=>`<div class="card"><div class="row">
 ${d.tracking?`<h3>Tu seguimiento</h3><div class="card"><div class="mut">Anota tu peso y tu cintura cuando te lo pida tu entrenadora.</div>${chart(mergeM(d.measures,MYW.filter(x=>!x.exercise)).filter(m=>m.w),'w','kg')}<div class="g2" style="margin-top:8px"><div><label>Peso (kg)</label><input id="w_w" type="text" inputmode="decimal" autocomplete="off"></div>${MEAS.map(([k,l])=>`<div><label>${l} (cm)</label><input id="w_${k}" type="text" inputmode="decimal" autocomplete="off"></div>`).join('')}</div><label>Fecha</label><input id="w_d" type="date" value="${today()}"><br><br><button class="btn sm" onclick="addWL()">Guardar registro</button>${MYW.filter(x=>!x.exercise).slice(0,8).map(m=>`<div class="ex mut">${fmtL(m)} <a onclick="delWL('${m.id}')" style="color:#e8731a;cursor:pointer">borrar</a></div>`).join('')}</div>`:''}
 ${d.wa?`<p><a class="btn wa" href="https://wa.me/${d.wa}?text=${encodeURIComponent('Hola '+(d.t||'')+', soy '+MYC.name)}" target="_blank">Escribir a ${esc(d.t||'mi entrenadora')} por WhatsApp</a></p>`:''}
 <p><button class="btn ghost sm" onclick="dlMine()">Descargar mis datos</button> <a class="btn ghost sm" href="#/privacidad">Privacidad</a> <button class="btn ghost sm" onclick="logout()">Salir</button></p>`}
-function dlMine(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cliente:MYC,sesiones:MYS},null,1)],{type:'application/json'}));a.download='mis-datos-rrgfit.json';a.click()}
+function dlMine(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cliente:MYC,sesiones:MYS.map(projectClientSession)},null,1)],{type:'application/json'}));a.download='mis-datos-rrgfit.json';a.click()}
 
 function render(keep){clearRoutineDraftPreview();const h=location.hash.replace(/^#\/?/,'');const [p,a]=h.split('/');
 const y=window.scrollY;const trainer=ROLE==='trainer';
@@ -357,7 +360,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261222-routine-search';
+const APPV='20261223-private-client-calendar';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
