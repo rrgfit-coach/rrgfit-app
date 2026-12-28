@@ -23,7 +23,7 @@ let ME=null,ROLE=null,MYC=null,MYS=[],AUTHVIEW='login',RECOVERY=false;
 let snap={clients:{},priv:{},routines:{},sessions:{},settings:''},dirty=false,saving=false,timer=null;
 const j=o=>JSON.stringify(o);
 const rowClient=c=>{const r={id:c.id,name:c.name,phone:c.phone||null,email:c.email||null,origin:c.origin||'propio',active:c.active!==false,data:{goal:c.goal||'',bono:c.bono||{total:0,used:0},measures:c.measures||[],tracking:!!c.tracking,nut:c.nut||(c.tracking?'3m':''),routines:c.routines||[],lastContact:c.lastContact||null,created:c.created||today(),wa:S.settings.wa||'',t:S.settings.name||''}};r.user_id=c.user_id||null;return r};
-const rowPriv=c=>({client_id:c.id,data:{injuries:c.injuries||'',logs:c.logs||[],price:c.price||null}});
+const rowPriv=c=>({client_id:c.id,data:{injuries:c.injuries||'',logs:c.logs||[],price:c.price?{amt:c.price.amt,iva:(c.origin==='vivofacil'||c.price.iva==='mas')?'mas':'sin'}:null}});
 const rowRoutine=r=>({id:r.id,name:r.name,cat:r.cat||null,items:r.items||[]});
 const rowSess=s=>({id:s.id,client_id:s.clientId,dt:s.dt,service:s.service||null,done:!!s.done,ot:s.ot||null});
 function setStatus(t,c){const e=$('#sub');if(e&&ROLE==='trainer'){e.textContent=t;e.style.color=c||''}}
@@ -51,7 +51,7 @@ async function loadTrainer(){
  const spm={};(sp.data||[]).forEach(x=>spm[x.session_id]=x.price);
  const pv={};b.data.forEach(p=>pv[p.client_id]=p.data||{});
  S.settings=t.data.settings||{};
- S.clients=a.data.map(r=>{const x=r.data||{},p=pv[r.id]||{};return{id:r.id,user_id:r.user_id,name:r.name,phone:r.phone,email:r.email,origin:r.origin,active:r.active,consent_at:r.consent_at,goal:x.goal,bono:x.bono||{total:0,used:0},measures:x.measures||[],tracking:!!x.tracking,nut:x.nut||(x.tracking?'3m':''),price:p.price||null,routines:x.routines||[],lastContact:x.lastContact,created:x.created||(r.created_at||'').slice(0,10),injuries:p.injuries||'',logs:p.logs||[]}});
+ S.clients=a.data.map(r=>{const x=r.data||{},p=pv[r.id]||{};return{id:r.id,user_id:r.user_id,name:r.name,phone:r.phone,email:r.email,origin:r.origin,active:r.active,consent_at:r.consent_at,goal:x.goal,bono:x.bono||{total:0,used:0},measures:x.measures||[],tracking:!!x.tracking,nut:x.nut||(x.tracking?'3m':''),price:p.price?{amt:p.price.amt,iva:(r.origin==='vivofacil'||p.price.iva==='mas')?'mas':'sin'}:null,routines:x.routines||[],lastContact:x.lastContact,created:x.created||(r.created_at||'').slice(0,10),injuries:p.injuries||'',logs:p.logs||[]}});
  S.routines=c.data.map(r=>({id:r.id,name:r.name,cat:r.cat,items:r.items||[]}));
  S.sessions=d.data.map(r=>({id:r.id,clientId:r.client_id,dt:r.dt,service:rcat(r.service),done:r.done,ot:r.ot||'',price:spm[r.id]??null}));
  snap={clients:{},priv:{},routines:{},sessions:{},spr:{},settings:j(S.settings)};
@@ -121,11 +121,11 @@ window._c=c;window._nw=nw;
 const nxt=S.sessions.filter(s=>s.clientId===c.id&&!s.done&&s.dt>=new Date().toISOString().slice(0,16)).sort((a,b)=>a.dt.localeCompare(b.dt))[0];
 return`<button class="btn ghost sm" onclick="go('#/clientes')">← Clientes</button><h2>${nw?'Nuevo cliente':esc(c.name)}</h2>
 <div class="card"><label>Nombre</label><input id="f_name" value="${esc(c.name)}">
-<div class="g2"><div><label>Teléfono (WhatsApp)</label><input id="f_phone" inputmode="tel" value="${esc(c.phone||'')}"></div><div><label>Origen</label><select id="f_origin"><option value="propio" ${c.origin!=='vivofacil'?'selected':''}>Propio</option><option value="vivofacil" ${c.origin==='vivofacil'?'selected':''}>Vivofácil</option></select></div></div>
+<div class="g2"><div><label>Teléfono (WhatsApp)</label><input id="f_phone" inputmode="tel" value="${esc(c.phone||'')}"></div><div><label>Origen</label><select id="f_origin" onchange="ivaFix()"><option value="propio" ${c.origin!=='vivofacil'?'selected':''}>Propio</option><option value="vivofacil" ${c.origin==='vivofacil'?'selected':''}>Vivofácil</option></select></div></div>
 <label>Objetivo</label><textarea id="f_goal" rows="4" placeholder="Objetivo del cliente. Es el texto de la primera página del PDF (puedes escribir varios párrafos; si lo dejas vacío sale el texto estándar).">${esc(c.goal||'')}</textarea>
 <label>Lesiones / notas médicas</label><textarea id="f_inj" rows="2">${esc(c.injuries||'')}</textarea>
 <div class="g2"><div><label>Bono: sesiones totales</label><input id="f_bt" type="number" min="0" value="${c.bono.total||0}"></div><div><label>Sesiones usadas</label><input id="f_bu" type="number" min="0" value="${c.bono.used||0}"></div></div>
-<div class="g2"><div><label>Precio por sesión (€)</label><input id="f_pr" type="number" min="0" step="0.5" inputmode="decimal" placeholder="Ej: 35" value="${c.price&&c.price.amt!=null?c.price.amt:''}"></div><div><label>IVA</label><select id="f_pi"><option value="sin" ${!c.price||c.price.iva!=='mas'?'selected':''}>Sin IVA</option><option value="mas" ${c.price&&c.price.iva==='mas'?'selected':''}>+ IVA</option></select></div></div>
+<div class="g2"><div><label>Precio por sesión (€)</label><input id="f_pr" type="number" min="0" step="0.5" inputmode="decimal" placeholder="Ej: 35" value="${c.price&&c.price.amt!=null?c.price.amt:''}"></div><div><label>IVA</label><select id="f_pi"${c.origin==='vivofacil'?' disabled title="Vivofácil siempre lleva IVA"':''}><option value="sin" ${c.origin!=='vivofacil'&&(!c.price||c.price.iva!=='mas')?'selected':''}>Sin IVA</option><option value="mas" ${c.origin==='vivofacil'||(c.price&&c.price.iva==='mas')?'selected':''}>+ IVA</option></select></div></div>
 <label><input type="checkbox" id="f_act" style="width:auto" ${c.active!==false?'checked':''}> Cliente activo</label><br><label>Asesoramiento nutricional</label><select id="f_nut"><option value="" ${!c.nut?'selected':''}>Ninguno</option><option value="1m" ${c.nut==='1m'?'selected':''}>Dieta de 1 mes (sin seguimiento)</option><option value="3m" ${c.nut==='3m'?'selected':''}>Seguimiento nutricional trimestral (el cliente anota su peso y medidas)</option></select><br>
 <button class="btn" onclick="saveC(${nw})">Guardar</button> ${nw?'':`<button class="btn del" onclick="delC('${c.id}')">Borrar</button>`}</div>
 ${nw?'':`
@@ -140,7 +140,8 @@ ${[...c.measures].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6).map(m=>`<div cl
 ${(c.logs||[]).map(l=>`<div class="ex"><span class="mut">${l.d}</span> ${esc(l.t)}</div>`).join('')}</div>
 <h3>Dietas</h3><div id="dietas"><div class="empty">Cargando…</div></div>
 ${accesoCard(c)}`}`+(nw?'':(setTimeout(()=>{loadDiets(c.id);loadWL(c)},0),''))}
-function saveC(nw){const c=window._c;c.name=$('#f_name').value.trim();if(!c.name)return toast('Pon un nombre');c.phone=$('#f_phone').value.trim();c.origin=$('#f_origin').value;c.goal=$('#f_goal').value;c.injuries=$('#f_inj').value;c.bono={total:+$('#f_bt').value||0,used:+$('#f_bu').value||0};c.active=$('#f_act').checked;c.nut=$('#f_nut').value;{const v=$('#f_pr').value;c.price=v===''?null:{amt:+v,iva:$('#f_pi').value}}c.tracking=c.nut==='3m';if(nw)S.clients.push(c);save();toast('Guardado');go('#/cliente/'+c.id);render()}
+function ivaFix(){const o=$('#f_origin'),s=$('#f_pi');if(!o||!s)return;const v=o.value==='vivofacil';s.disabled=v;s.value=v?'mas':s.value;if(v)s.title='Vivofácil siempre lleva IVA'}
+function saveC(nw){const c=window._c;c.name=$('#f_name').value.trim();if(!c.name)return toast('Pon un nombre');c.phone=$('#f_phone').value.trim();c.origin=$('#f_origin').value;c.goal=$('#f_goal').value;c.injuries=$('#f_inj').value;c.bono={total:+$('#f_bt').value||0,used:+$('#f_bu').value||0};c.active=$('#f_act').checked;c.nut=$('#f_nut').value;{const v=$('#f_pr').value;c.price=v===''?null:{amt:+v,iva:c.origin==='vivofacil'?'mas':$('#f_pi').value}}c.tracking=c.nut==='3m';if(nw)S.clients.push(c);save();toast('Guardado');go('#/cliente/'+c.id);render()}
 function delC(id){if(!confirm('¿Borrar este cliente y sus datos?'))return;S.clients=S.clients.filter(c=>c.id!==id);S.sessions=S.sessions.filter(s=>s.clientId!==id);save();go('#/clientes')}
 function addM(){const c=window._c;const w=$('#m_w').value,k=$('#m_c').value;if(!w&&!k)return;c.measures.push({d:today(),w:w?+w:null,c:k?+k:null});save();render()}
 function addN(){const t=$('#n_t').value.trim();if(!t)return;const c=window._c;c.logs=c.logs||[];c.logs.unshift({d:today(),t});c.lastContact=today();save();render()}
@@ -360,7 +361,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261223-private-client-calendar';
+const APPV='20261228-vivofacil-iva';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
