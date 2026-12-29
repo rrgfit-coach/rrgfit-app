@@ -22,7 +22,7 @@ let ME=null,ROLE=null,MYC=null,MYS=[],AUTHVIEW='login',RECOVERY=false;
 // ---- sincronización con la nube (entrenadora)
 let snap={clients:{},priv:{},routines:{},sessions:{},settings:''},dirty=false,saving=false,timer=null;
 const j=o=>JSON.stringify(o);
-const rowClient=c=>{const r={id:c.id,name:c.name,phone:c.phone||null,email:c.email||null,origin:c.origin||'propio',active:c.active!==false,data:{goal:c.goal||'',bono:c.bono||{total:0,used:0},measures:c.measures||[],tracking:!!c.tracking,nut:c.nut||(c.tracking?'3m':''),zone:c.zone||'',routines:c.routines||[],lastContact:c.lastContact||null,created:c.created||today(),wa:S.settings.wa||'',t:S.settings.name||''}};r.user_id=c.user_id||null;return r};
+const rowClient=c=>{const r={id:c.id,name:c.name,phone:c.phone||null,email:c.email||null,origin:c.origin||'propio',active:c.active!==false,data:{goal:c.goal||'',bono:c.bono||{total:0,used:0},measures:c.measures||[],tracking:!!c.tracking,nut:c.nut||(c.tracking?'3m':''),zone:c.zone||'',zonepos:c.zonepos||null,routines:c.routines||[],lastContact:c.lastContact||null,created:c.created||today(),wa:S.settings.wa||'',t:S.settings.name||''}};r.user_id=c.user_id||null;return r};
 const rowPriv=c=>({client_id:c.id,data:{injuries:c.injuries||'',logs:c.logs||[],price:c.price?{amt:c.price.amt,iva:(c.origin==='vivofacil'||c.price.iva==='mas')?'mas':'sin'}:null}});
 const rowRoutine=r=>({id:r.id,name:r.name,cat:r.cat||null,items:r.items||[]});
 const rowSess=s=>({id:s.id,client_id:s.clientId,dt:s.dt,service:s.service||null,done:!!s.done,ot:s.ot||null});
@@ -51,7 +51,7 @@ async function loadTrainer(){
  const spm={};(sp.data||[]).forEach(x=>spm[x.session_id]=x.price);
  const pv={};b.data.forEach(p=>pv[p.client_id]=p.data||{});
  S.settings=t.data.settings||{};
- S.clients=a.data.map(r=>{const x=r.data||{},p=pv[r.id]||{};return{id:r.id,user_id:r.user_id,name:r.name,phone:r.phone,email:r.email,origin:r.origin,active:r.active,consent_at:r.consent_at,goal:x.goal,bono:x.bono||{total:0,used:0},measures:x.measures||[],tracking:!!x.tracking,nut:x.nut||(x.tracking?'3m':''),zone:x.zone||'',price:p.price?{amt:p.price.amt,iva:(r.origin==='vivofacil'||p.price.iva==='mas')?'mas':'sin'}:null,routines:x.routines||[],lastContact:x.lastContact,created:x.created||(r.created_at||'').slice(0,10),injuries:p.injuries||'',logs:p.logs||[]}});
+ S.clients=a.data.map(r=>{const x=r.data||{},p=pv[r.id]||{};return{id:r.id,user_id:r.user_id,name:r.name,phone:r.phone,email:r.email,origin:r.origin,active:r.active,consent_at:r.consent_at,goal:x.goal,bono:x.bono||{total:0,used:0},measures:x.measures||[],tracking:!!x.tracking,nut:x.nut||(x.tracking?'3m':''),zone:x.zone||'',zonepos:x.zonepos||null,price:p.price?{amt:p.price.amt,iva:(r.origin==='vivofacil'||p.price.iva==='mas')?'mas':'sin'}:null,routines:x.routines||[],lastContact:x.lastContact,created:x.created||(r.created_at||'').slice(0,10),injuries:p.injuries||'',logs:p.logs||[]}});
  S.routines=c.data.map(r=>({id:r.id,name:r.name,cat:r.cat,items:r.items||[]}));
  S.sessions=d.data.map(r=>({id:r.id,clientId:r.client_id,dt:r.dt,service:rcat(r.service),done:r.done,ot:r.ot||'',price:spm[r.id]??null}));
  snap={clients:{},priv:{},routines:{},sessions:{},spr:{},settings:j(S.settings)};
@@ -142,7 +142,7 @@ ${(c.logs||[]).map(l=>`<div class="ex"><span class="mut">${l.d}</span> ${esc(l.t
 <h3>Dietas</h3><div id="dietas"><div class="empty">Cargando…</div></div>
 ${accesoCard(c)}`}`+(nw?'':(setTimeout(()=>{loadDiets(c.id);loadWL(c)},0),''))}
 function ivaFix(){const o=$('#f_origin'),s=$('#f_pi');if(!o||!s)return;const v=o.value==='vivofacil';s.disabled=v;s.value=v?'mas':s.value;if(v)s.title='Vivofácil siempre lleva IVA'}
-function saveC(nw){const c=window._c;c.name=$('#f_name').value.trim();if(!c.name)return toast('Pon un nombre');c.phone=$('#f_phone').value.trim();c.origin=$('#f_origin').value;c.zone=(($('#f_zone')||{}).value||'').trim();c.goal=$('#f_goal').value;c.injuries=$('#f_inj').value;c.bono={total:+$('#f_bt').value||0,used:+$('#f_bu').value||0};c.active=$('#f_act').checked;c.nut=$('#f_nut').value;{const v=$('#f_pr').value;c.price=v===''?null:{amt:+v,iva:c.origin==='vivofacil'?'mas':$('#f_pi').value}}c.tracking=c.nut==='3m';if(nw)S.clients.push(c);save();toast('Guardado');go('#/cliente/'+c.id);render()}
+function saveC(nw){const c=window._c;c.name=$('#f_name').value.trim();if(!c.name)return toast('Pon un nombre');c.phone=$('#f_phone').value.trim();c.origin=$('#f_origin').value;c.zone=(($('#f_zone')||{}).value||'').trim();if(c.zonepos&&(c.zonepos.for||'')!==c.zone)c.zonepos=null;c.goal=$('#f_goal').value;c.injuries=$('#f_inj').value;c.bono={total:+$('#f_bt').value||0,used:+$('#f_bu').value||0};c.active=$('#f_act').checked;c.nut=$('#f_nut').value;{const v=$('#f_pr').value;c.price=v===''?null:{amt:+v,iva:c.origin==='vivofacil'?'mas':$('#f_pi').value}}c.tracking=c.nut==='3m';if(nw)S.clients.push(c);save();toast('Guardado');go('#/cliente/'+c.id);render()}
 function delC(id){if(!confirm('¿Borrar este cliente y sus datos?'))return;S.clients=S.clients.filter(c=>c.id!==id);S.sessions=S.sessions.filter(s=>s.clientId!==id);save();go('#/clientes')}
 function addM(){const c=window._c;const w=$('#m_w').value,k=$('#m_c').value;if(!w&&!k)return;c.measures.push({d:today(),w:w?+w:null,c:k?+k:null});save();render()}
 function addN(){const t=$('#n_t').value.trim();if(!t)return;const c=window._c;c.logs=c.logs||[];c.logs.unshift({d:today(),t});c.lastContact=today();save();render()}
@@ -267,7 +267,7 @@ function ensureLeaflet(){return new Promise(res=>{
 let DAYMAP=null;
 async function drawDayMap(day){
  const box=$('#daymap'),list=$('#daymap-list');if(!box)return;
- const rows=S.sessions.filter(s=>s.dt.slice(0,10)===day).sort((a,b)=>a.dt.localeCompare(b.dt)).map(s=>{const c=cl(s.clientId);return{s,c,zone:((c&&c.zone)||'').trim()}});
+ const rows=S.sessions.filter(s=>s.dt.slice(0,10)===day).sort((a,b)=>a.dt.localeCompare(b.dt)).map(s=>{const c=cl(s.clientId);const z=((c&&c.zone)||'').trim();const gp=(c&&c.zonepos&&c.zonepos.lat!=null&&(c.zonepos.for||'')===z)?{lat:+c.zonepos.lat,lon:+c.zonepos.lon}:null;return{s,c,zone:z,pos:gp}});
  const lines=[];
  if(!rows.length){box.style.display='none';if(list)list.innerHTML='<span class="mut">Sin sesiones este día.</span>';return}
  const anyZone=rows.some(r=>r.zone);
@@ -282,7 +282,7 @@ async function drawDayMap(day){
  for(const r of rows){
   const hh=r.s.dt.slice(11,16),nm=r.c?r.c.name:'?';
   if(!r.zone){lines.push(`<div class="r"><span><span class="n">·</span>${hh} · ${esc(nm)}</span><span class="mut">sin zona</span></div>`);continue}
-  const p=await geoLookup(r.zone);n++;
+  const p=r.pos?r.pos:await geoLookup(r.zone);n++;
   if(!p){lines.push(`<div class="r"><span><span class="n">${n}</span>${hh} · ${esc(nm)}</span><span class="mut">${esc(r.zone)} (no encontrada)</span></div>`);continue}
   pts.push([p.lat,p.lon]);
   const icon=L.divIcon({className:'dmpin',html:'<span>'+n+'</span>',iconSize:[26,26],iconAnchor:[13,13]});
@@ -413,7 +413,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261229-ubicaciones-mapa';
+const APPV='20261229-ubicaciones-mapa-2';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
