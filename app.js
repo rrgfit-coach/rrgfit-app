@@ -22,7 +22,7 @@ let ME=null,ROLE=null,MYC=null,MYS=[],AUTHVIEW='login',RECOVERY=false;
 // ---- sincronización con la nube (entrenadora)
 let snap={clients:{},priv:{},routines:{},sessions:{},settings:''},dirty=false,saving=false,timer=null;
 const j=o=>JSON.stringify(o);
-const rowClient=c=>{const r={id:c.id,name:c.name,phone:c.phone||null,email:c.email||null,origin:c.origin||'propio',active:c.active!==false,data:{goal:c.goal||'',bono:c.bono||{total:0,used:0},measures:c.measures||[],tracking:!!c.tracking,nut:c.nut||(c.tracking?'3m':''),routines:c.routines||[],lastContact:c.lastContact||null,created:c.created||today(),wa:S.settings.wa||'',t:S.settings.name||''}};r.user_id=c.user_id||null;return r};
+const rowClient=c=>{const r={id:c.id,name:c.name,phone:c.phone||null,email:c.email||null,origin:c.origin||'propio',active:c.active!==false,data:{goal:c.goal||'',bono:c.bono||{total:0,used:0},measures:c.measures||[],tracking:!!c.tracking,nut:c.nut||(c.tracking?'3m':''),zone:c.zone||'',routines:c.routines||[],lastContact:c.lastContact||null,created:c.created||today(),wa:S.settings.wa||'',t:S.settings.name||''}};r.user_id=c.user_id||null;return r};
 const rowPriv=c=>({client_id:c.id,data:{injuries:c.injuries||'',logs:c.logs||[],price:c.price?{amt:c.price.amt,iva:(c.origin==='vivofacil'||c.price.iva==='mas')?'mas':'sin'}:null}});
 const rowRoutine=r=>({id:r.id,name:r.name,cat:r.cat||null,items:r.items||[]});
 const rowSess=s=>({id:s.id,client_id:s.clientId,dt:s.dt,service:s.service||null,done:!!s.done,ot:s.ot||null});
@@ -51,7 +51,7 @@ async function loadTrainer(){
  const spm={};(sp.data||[]).forEach(x=>spm[x.session_id]=x.price);
  const pv={};b.data.forEach(p=>pv[p.client_id]=p.data||{});
  S.settings=t.data.settings||{};
- S.clients=a.data.map(r=>{const x=r.data||{},p=pv[r.id]||{};return{id:r.id,user_id:r.user_id,name:r.name,phone:r.phone,email:r.email,origin:r.origin,active:r.active,consent_at:r.consent_at,goal:x.goal,bono:x.bono||{total:0,used:0},measures:x.measures||[],tracking:!!x.tracking,nut:x.nut||(x.tracking?'3m':''),price:p.price?{amt:p.price.amt,iva:(r.origin==='vivofacil'||p.price.iva==='mas')?'mas':'sin'}:null,routines:x.routines||[],lastContact:x.lastContact,created:x.created||(r.created_at||'').slice(0,10),injuries:p.injuries||'',logs:p.logs||[]}});
+ S.clients=a.data.map(r=>{const x=r.data||{},p=pv[r.id]||{};return{id:r.id,user_id:r.user_id,name:r.name,phone:r.phone,email:r.email,origin:r.origin,active:r.active,consent_at:r.consent_at,goal:x.goal,bono:x.bono||{total:0,used:0},measures:x.measures||[],tracking:!!x.tracking,nut:x.nut||(x.tracking?'3m':''),zone:x.zone||'',price:p.price?{amt:p.price.amt,iva:(r.origin==='vivofacil'||p.price.iva==='mas')?'mas':'sin'}:null,routines:x.routines||[],lastContact:x.lastContact,created:x.created||(r.created_at||'').slice(0,10),injuries:p.injuries||'',logs:p.logs||[]}});
  S.routines=c.data.map(r=>({id:r.id,name:r.name,cat:r.cat,items:r.items||[]}));
  S.sessions=d.data.map(r=>({id:r.id,clientId:r.client_id,dt:r.dt,service:rcat(r.service),done:r.done,ot:r.ot||'',price:spm[r.id]??null}));
  snap={clients:{},priv:{},routines:{},sessions:{},spr:{},settings:j(S.settings)};
@@ -112,7 +112,7 @@ function doneS(id){const s=S.sessions.find(x=>x.id===id);s.done=true;const c=cl(
 function vClientes(){let l=S.clients.filter(c=>(filt==='todos'||(filt==='activos'&&c.active!==false)||(filt==='vivofacil'&&c.origin==='vivofacil')||(filt==='propio'&&c.origin!=='vivofacil'))&&c.name.toLowerCase().includes(q.toLowerCase()));
 return`<h2>Clientes</h2><input id="q" placeholder="Buscar cliente…" value="${esc(q)}" oninput="q=this.value;renderKeep()">
 ${S.clients.some(c=>c.tracking)?'<button class="btn ghost sm" onclick="go(\'#/seguimiento\')">Ver seguimiento nutricional</button>':''}<div class="chips">${['todos','activos','vivofacil','propio'].map(f=>`<button class="chip ${filt===f?'on':''}" onclick="filt='${f}';render()">${f==='vivofacil'?'Vivofácil':f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
-${l.length?l.map(c=>`<div class="card click" onclick="go('#/cliente/${c.id}')"><div class="row"><b>${esc(c.name)}</b><span>${c.origin==='vivofacil'?'<span class="tag red">Vivofácil</span>':''}${c.active===false?'<span class="tag">inactivo</span>':''}</span></div><div class="mut">${esc(c.goal||'Sin objetivo')}</div>${bonoBar(c)}</div>`).join(''):'<div class="empty">Aún no hay clientes. Pulsa + para añadir el primero.</div>'}
+${l.length?l.map(c=>`<div class="card click" onclick="go('#/cliente/${c.id}')"><div class="row"><b>${esc(c.name)}</b><span>${c.origin==='vivofacil'?'<span class="tag red">Vivofácil</span>':''}${c.active===false?'<span class="tag">inactivo</span>':''}</span></div><div class="mut">${esc(c.goal||'Sin objetivo')}${c.zone?' · '+esc(c.zone):''}</div>${bonoBar(c)}</div>`).join(''):'<div class="empty">Aún no hay clientes. Pulsa + para añadir el primero.</div>'}
 <button class="btn fab" onclick="go('#/cliente/nuevo')">+</button>`}
 function renderKeep(){const p=$('#q').selectionStart;render();const e=$('#q');e.focus();e.setSelectionRange(p,p)}
 
@@ -122,6 +122,7 @@ const nxt=S.sessions.filter(s=>s.clientId===c.id&&!s.done&&s.dt>=new Date().toIS
 return`<button class="btn ghost sm" onclick="go('#/clientes')">← Clientes</button><h2>${nw?'Nuevo cliente':esc(c.name)}</h2>
 <div class="card"><label>Nombre</label><input id="f_name" value="${esc(c.name)}">
 <div class="g2"><div><label>Teléfono (WhatsApp)</label><input id="f_phone" inputmode="tel" value="${esc(c.phone||'')}"></div><div><label>Origen</label><select id="f_origin" onchange="ivaFix()"><option value="propio" ${c.origin!=='vivofacil'?'selected':''}>Propio</option><option value="vivofacil" ${c.origin==='vivofacil'?'selected':''}>Vivofácil</option></select></div></div>
+<label>Ubicación / zona</label><input id="f_zone" placeholder="Ej: Pozuelo, Majadahonda, San Blas" value="${esc(c.zone||'')}">
 <label>Objetivo</label><textarea id="f_goal" rows="4" placeholder="Objetivo del cliente. Es el texto de la primera página del PDF (puedes escribir varios párrafos; si lo dejas vacío sale el texto estándar).">${esc(c.goal||'')}</textarea>
 <label>Lesiones / notas médicas</label><textarea id="f_inj" rows="2">${esc(c.injuries||'')}</textarea>
 <div class="g2"><div><label>Bono: sesiones totales</label><input id="f_bt" type="number" min="0" value="${c.bono.total||0}"></div><div><label>Sesiones usadas</label><input id="f_bu" type="number" min="0" value="${c.bono.used||0}"></div></div>
@@ -141,7 +142,7 @@ ${(c.logs||[]).map(l=>`<div class="ex"><span class="mut">${l.d}</span> ${esc(l.t
 <h3>Dietas</h3><div id="dietas"><div class="empty">Cargando…</div></div>
 ${accesoCard(c)}`}`+(nw?'':(setTimeout(()=>{loadDiets(c.id);loadWL(c)},0),''))}
 function ivaFix(){const o=$('#f_origin'),s=$('#f_pi');if(!o||!s)return;const v=o.value==='vivofacil';s.disabled=v;s.value=v?'mas':s.value;if(v)s.title='Vivofácil siempre lleva IVA'}
-function saveC(nw){const c=window._c;c.name=$('#f_name').value.trim();if(!c.name)return toast('Pon un nombre');c.phone=$('#f_phone').value.trim();c.origin=$('#f_origin').value;c.goal=$('#f_goal').value;c.injuries=$('#f_inj').value;c.bono={total:+$('#f_bt').value||0,used:+$('#f_bu').value||0};c.active=$('#f_act').checked;c.nut=$('#f_nut').value;{const v=$('#f_pr').value;c.price=v===''?null:{amt:+v,iva:c.origin==='vivofacil'?'mas':$('#f_pi').value}}c.tracking=c.nut==='3m';if(nw)S.clients.push(c);save();toast('Guardado');go('#/cliente/'+c.id);render()}
+function saveC(nw){const c=window._c;c.name=$('#f_name').value.trim();if(!c.name)return toast('Pon un nombre');c.phone=$('#f_phone').value.trim();c.origin=$('#f_origin').value;c.zone=(($('#f_zone')||{}).value||'').trim();c.goal=$('#f_goal').value;c.injuries=$('#f_inj').value;c.bono={total:+$('#f_bt').value||0,used:+$('#f_bu').value||0};c.active=$('#f_act').checked;c.nut=$('#f_nut').value;{const v=$('#f_pr').value;c.price=v===''?null:{amt:+v,iva:c.origin==='vivofacil'?'mas':$('#f_pi').value}}c.tracking=c.nut==='3m';if(nw)S.clients.push(c);save();toast('Guardado');go('#/cliente/'+c.id);render()}
 function delC(id){if(!confirm('¿Borrar este cliente y sus datos?'))return;S.clients=S.clients.filter(c=>c.id!==id);S.sessions=S.sessions.filter(s=>s.clientId!==id);save();go('#/clientes')}
 function addM(){const c=window._c;const w=$('#m_w').value,k=$('#m_c').value;if(!w&&!k)return;c.measures.push({d:today(),w:w?+w:null,c:k?+k:null});save();render()}
 function addN(){const t=$('#n_t').value.trim();if(!t)return;const c=window._c;c.logs=c.logs||[];c.logs.unshift({d:today(),t});c.lastContact=today();save();render()}
@@ -242,6 +243,56 @@ const lday=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function calGo(n){CAL.m+=n;if(CAL.m<0){CAL.m=11;CAL.y--}if(CAL.m>11){CAL.m=0;CAL.y++}render()}
 function calSel(d){CAL.sel=d;render()}
 function calToday(){const n=new Date();CAL={y:n.getFullYear(),m:n.getMonth(),sel:lday(n)};render()}
+const GEOK=z=>'rrgfit_geo_'+String(z).toLowerCase().trim();
+function geoLookup(zone){return new Promise(res=>{
+ try{const c=localStorage.getItem(GEOK(zone));if(c){res(JSON.parse(c));return}}catch(e){}
+ const u='https://nominatim.openstreetmap.org/search?format=json&limit=8&countrycodes=es&viewbox=-4.60,41.20,-3.00,39.85&bounded=1&q='+encodeURIComponent(zone);
+ fetch(u).then(r=>r.json()).then(list=>{
+  const arr=list||[];let pick=null;
+  for(const x of arr){if((x.class==='boundary'||x.class==='place')&&String(x.display_name||'').indexOf('Madrid')>=0){pick=x;break}}
+  if(!pick){for(const x of arr){if(x.class==='boundary'||x.class==='place'){pick=x;break}}}
+  const p=pick?{lat:+pick.lat,lon:+pick.lon,name:String(pick.display_name||'').split(',')[0]}:null;
+  if(p){try{localStorage.setItem(GEOK(zone),JSON.stringify(p))}catch(e){}}
+  res(p);
+ }).catch(()=>res(null));
+})}
+function ensureLeaflet(){return new Promise(res=>{
+ if(!document.getElementById('mapcss')){const st=document.createElement('style');st.id='mapcss';
+  st.textContent='.daymap{height:260px;border-radius:12px;overflow:hidden;background:#141414}.daymap .leaflet-container{background:#141414}.dmlist{margin-top:10px;display:flex;flex-direction:column;gap:4px;font-size:14px}.dmlist .r{display:flex;justify-content:space-between;gap:10px}.dmlist .n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#e8731a;color:#16110a;font-weight:700;font-size:12px;margin-right:6px}.dmpin span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e8731a;color:#16110a;font-weight:700;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.5)}';
+  document.head.appendChild(st)}
+ if(window.L)return res(true);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);
+ const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=()=>res(true);sc.onerror=()=>res(false);document.head.appendChild(sc);
+})}
+let DAYMAP=null;
+async function drawDayMap(day){
+ const box=$('#daymap'),list=$('#daymap-list');if(!box)return;
+ const rows=S.sessions.filter(s=>s.dt.slice(0,10)===day).sort((a,b)=>a.dt.localeCompare(b.dt)).map(s=>{const c=cl(s.clientId);return{s,c,zone:((c&&c.zone)||'').trim()}});
+ const lines=[];
+ if(!rows.length){box.style.display='none';if(list)list.innerHTML='<span class="mut">Sin sesiones este día.</span>';return}
+ const anyZone=rows.some(r=>r.zone);
+ if(!anyZone){box.style.display='none';if(list)list.innerHTML='<span class="mut">Pon la zona en la ficha de cada cliente para ver el mapa del día.</span>';return}
+ box.style.display='block';
+ const ok=await ensureLeaflet();
+ if(!ok){box.innerHTML='<div class="mut" style="padding:12px">No se pudo cargar el mapa.</div>';return}
+ if(DAYMAP){try{DAYMAP.remove()}catch(e){}DAYMAP=null}
+ DAYMAP=L.map(box,{scrollWheelZoom:false});
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(DAYMAP);
+ const pts=[];let n=0;
+ for(const r of rows){
+  const hh=r.s.dt.slice(11,16),nm=r.c?r.c.name:'?';
+  if(!r.zone){lines.push(`<div class="r"><span><span class="n">·</span>${hh} · ${esc(nm)}</span><span class="mut">sin zona</span></div>`);continue}
+  const p=await geoLookup(r.zone);n++;
+  if(!p){lines.push(`<div class="r"><span><span class="n">${n}</span>${hh} · ${esc(nm)}</span><span class="mut">${esc(r.zone)} (no encontrada)</span></div>`);continue}
+  pts.push([p.lat,p.lon]);
+  const icon=L.divIcon({className:'dmpin',html:'<span>'+n+'</span>',iconSize:[26,26],iconAnchor:[13,13]});
+  L.marker([p.lat,p.lon],{icon}).addTo(DAYMAP).bindPopup('<b>'+hh+' · '+esc(nm)+'</b><br>'+esc(r.zone)+'<br>'+esc(r.s.service||''));
+  lines.push(`<div class="r"><span><span class="n">${n}</span>${hh} · ${esc(nm)}</span><span class="mut">${esc(r.zone)}</span></div>`);
+ }
+ if(list)list.innerHTML=lines.join('');
+ if(pts.length)DAYMAP.fitBounds(pts,{padding:[30,30],maxZoom:14});else DAYMAP.setView([40.4168,-3.7038],11);
+ setTimeout(()=>{if(DAYMAP)DAYMAP.invalidateSize()},120);
+}
 function vAgenda(){const n=new Date();if(!CAL)CAL={y:n.getFullYear(),m:n.getMonth(),sel:lday(n)};
 const up=S.sessions.filter(s=>!s.done&&s.dt>=lday(n)).sort((a,b)=>a.dt.localeCompare(b.dt));
 const first=new Date(CAL.y,CAL.m,1),off=(first.getDay()+6)%7,dim=new Date(CAL.y,CAL.m+1,0).getDate(),td=lday(n);
@@ -253,9 +304,10 @@ for(let d=1;d<=dim;d++){const k=CAL.y+'-'+pad(CAL.m+1)+'-'+pad(d);const c=cnt[k]
 const ds=S.sessions.filter(x=>x.dt.slice(0,10)===CAL.sel).sort((a,b)=>a.dt.localeCompare(b.dt));
 const sd=new Date(CAL.sel+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
 const def=CAL.sel+'T'+(CAL.sel===td?pad(Math.min(23,n.getHours()+1))+':00':'10:00');
-const sr=s=>{const c=cl(s.clientId);return`<div class="card row"><div><b>${s.dt.slice(11,16)} · ${esc(c?c.name:'?')}</b><div class="mut">${esc(s.service)}${s.done?' · hecha':''}${otTag(s)}${prTag(s)}</div></div><div>${(c&&c.origin==='vivofacil')?`<button class="btn ghost sm" onclick="editOT('${s.id}')">OT</button> `:''}${(c&&c.origin!=='vivofacil')?`<button class="btn ghost sm" onclick="editPrice('${s.id}')">€</button> `:''}${s.done?'':`<button class="btn sm" onclick="doneS('${s.id}')">✓</button> `}<button class="btn del sm" onclick="delS('${s.id}')">✕</button></div></div>`};
-setTimeout(otToggle,0);return`<h2>Agenda</h2><div class="card"><div class="row"><button class="btn ghost sm" onclick="calGo(-1)">‹</button><b>${mn[0].toUpperCase()+mn.slice(1)}</b><button class="btn ghost sm" onclick="calGo(1)">›</button></div><div class="cal">${cells}</div><button class="btn ghost sm" style="margin-top:8px" onclick="calToday()">Hoy</button></div>
+const sr=s=>{const c=cl(s.clientId);return`<div class="card row"><div><b>${s.dt.slice(11,16)} · ${esc(c?c.name:'?')}</b><div class="mut">${esc(s.service)}${s.done?' · hecha':''}${otTag(s)}${prTag(s)}${c&&c.zone?' · '+esc(c.zone):''}</div></div><div>${(c&&c.origin==='vivofacil')?`<button class="btn ghost sm" onclick="editOT('${s.id}')">OT</button> `:''}${(c&&c.origin!=='vivofacil')?`<button class="btn ghost sm" onclick="editPrice('${s.id}')">€</button> `:''}${s.done?'':`<button class="btn sm" onclick="doneS('${s.id}')">✓</button> `}<button class="btn del sm" onclick="delS('${s.id}')">✕</button></div></div>`};
+setTimeout(()=>{otToggle();drawDayMap(CAL.sel)},0);return`<h2>Agenda</h2><div class="card"><div class="row"><button class="btn ghost sm" onclick="calGo(-1)">‹</button><b>${mn[0].toUpperCase()+mn.slice(1)}</b><button class="btn ghost sm" onclick="calGo(1)">›</button></div><div class="cal">${cells}</div><button class="btn ghost sm" style="margin-top:8px" onclick="calToday()">Hoy</button></div>
 <h3>${sd[0].toUpperCase()+sd.slice(1)}</h3>${ds.map(sr).join('')||'<div class="empty">Nada este día</div>'}
+<h3>Mapa del día</h3><div class="card"><div id="daymap" class="daymap"></div><div id="daymap-list" class="dmlist"></div></div>
 <div class="card"><label>Añadir sesión</label><select id="a_c" onchange="otToggle()">${S.clients.filter(c=>c.active!==false).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')||'<option value="">(crea un cliente antes)</option>'}</select>
 <div id="a_otw" style="display:none"><label>OT de la sesión (Vivofácil, solo números)</label><input id="a_ot" inputmode="numeric" pattern="[0-9]*" placeholder="Ej: 123456"></div>
 <div id="a_prw" style="display:none"><label>Precio de la sesión (€, sin IVA)</label><input id="a_pr" inputmode="decimal" placeholder="Ej: 35"></div>
@@ -361,7 +413,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261229-ver-rutina-al-editar';
+const APPV='20261229-ubicaciones-mapa';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
