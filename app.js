@@ -233,7 +233,7 @@ const l=window.EX.filter(r=>{if(!r._h)r._h=nrm(r[1]+' '+r[2]+' '+r[3].join(' ')+
 el.innerHTML=l.map(r=>`<div class="card row click" onclick="swPick('${r[0]}')"><img class="exth" src="${IMG}${r[6]}" alt=""><div style="flex:1;min-width:0"><b>${esc(r[1])}</b><div class="mut">${esc(r[3].join(', '))} · ${esc(r[4])}</div></div><span class="tag red">⇄</span></div>`).join('')||'<div class="mut">Nada encontrado</div>'}
 function swPick(id){const r=window.EX.find(x=>x[0]===id);const it=window._r&&window._r.items[window._swap];if(!r||!it){window._swap=null;rerender();return}it.n=r[1];it.xid=id;window._swap=null;rerender();toast('Cambiado a: '+r[1])}
 function addEx(){const n=$('#ex_n').value.trim();if(!n||!window._rd)return;const k=window._rd;window._r.items.push(newItem({n}));rerender();toast('Añadido al día '+k+': '+n)}
-function saveR(){if(!window._r.name.trim())return toast('Pon un nombre');const r=window._r;const i=S.routines.findIndex(x=>x.id===r.id);if(i<0)S.routines.push(r);else S.routines[i]=r;save();toast('Guardada');go('#/rutinas')}
+function saveR(){if(!window._r.name.trim())return toast('Pon un nombre');const r=window._r;const i=S.routines.findIndex(x=>x.id===r.id);const prev=i<0?null:S.routines[i];if(i<0)S.routines.push(r);else S.routines[i]=r;let n=0;if(prev){const key=(prev.name||'').trim();S.clients.forEach(c=>{(c.routines||[]).forEach(cr=>{if(cr&&typeof cr==='object'&&(cr.name||'').trim()===key){cr.name=r.name;cr.items=JSON.parse(JSON.stringify(r.items||[]));n++}})});}save();toast(n?('Guardada y actualizada en '+(n===1?'1 cliente':n+' clientes')):'Guardada');go('#/rutinas')}
 function delR(){if(!confirm('¿Borrar la rutina? Las ya asignadas se mantienen.'))return;S.routines=S.routines.filter(x=>x.id!==window._r.id);save();go('#/rutinas')}
 
 let CAL=null;
@@ -361,7 +361,7 @@ $('#app').innerHTML=v;if(keep===true)window.scrollTo(0,y);else window.scrollTo(0
 addEventListener('hashchange',()=>render());
 setInterval(refreshClient,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClient()});
 boot();
-const APPV='20261228-vivofacil-iva';
+const APPV='20261229-rutinas-sincronizadas';
 async function chkVer(){try{const t=await (await fetch('app.js',{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){if(sessionStorage.getItem('rv')!==m[1]){sessionStorage.setItem('rv',m[1]);location.reload()}}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
